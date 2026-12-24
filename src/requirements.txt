@@ -1,0 +1,3 @@
+# Packaged into the Lambda function by `sam build`.
+# boto3 is bundled so the Converse tool-use fields match what the code expects.
+boto3==1.45.8

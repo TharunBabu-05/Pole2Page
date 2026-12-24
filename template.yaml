@@ -1,0 +1,183 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Pole2Page: line-fault telemetry from ESP32 sensor nodes over AWS IoT Core, a rules-first triage
+  Lambda with DynamoDB state, and an Amazon Bedrock agent behind a safety gate. Pages go out through SNS.
+
+Parameters:
+  EnableModel:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Let the agent handle unclear cases. With false, every page comes from the rules and
+      no Bedrock permission is granted.
+  BedrockModelId:
+    Type: String
+    Default: global.anthropic.claude-sonnet-5-6
+    # prefix.provider.model, so the foundation model ARN can be derived below.
+    AllowedPattern: "^[a-z]+\\.[a-z0-9-]+\\.[A-Za-z0-9:-]+$"
+    Description: >
+      Cross-Region inference profile ID. global.amazon.nova-2-lite-v1:0 is an Amazon model
+      and avoids the AWS Marketplace subscription that Claude needs.
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Email address that receives the pages. Leave empty to subscribe later.
+  ConfirmCount:
+    Type: Number
+    Default: 3
+    MinValue: 1
+    MaxValue: 100
+    Description: Consecutive fault readings required before an incident opens.
+  ResolveCount:
+    Type: Number
+    Default: 5
+    MinValue: 1
+    MaxValue: 1000
+    Description: Consecutive healthy readings required before an incident is resolved.
+  ModelCallsPerHour:
+    Type: Number
+    Default: 20
+    MinValue: 0
+    MaxValue: 10000
+    Description: Hard limit on agent runs per hour. Beyond it, the rules send the page.
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90]
+
+Conditions:
+  UseModel: !Equals [!Ref EnableModel, "true"]
+  HasEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  StateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Pole2Page
+
+  AlertSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # Attach this policy to each sensor node's certificate. A node may connect only as itself and
+  # publish only to its own topic, so the thing name that the rule extracts from the topic is trustworthy.
+  DevicePolicy:
+    Type: AWS::IoT::Policy
+    Properties:
+      PolicyName: !Sub "${AWS::StackName}-device"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: iot:Connect
+            Resource: !Sub "arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:client/${!iot:Connection.Thing.ThingName}"
+            Condition:
+              Bool:
+                "iot:Connection.Thing.IsAttached": "true"
+          - Effect: Allow
+            Action: iot:Publish
+            Resource: !Sub "arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:topic/pole2page/telemetry/${!iot:Connection.Thing.ThingName}"
+
+  TriageLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-triage"
+      RetentionInDays: !Ref LogRetentionDays
+
+  TriageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-triage"
+      Description: Classify a telemetry message, manage incidents and send pages
+      CodeUri: src/
+      Handler: pole2page.handler.lambda_handler
+      Runtime: python3.12
+      Architectures: [arm64]
+      MemorySize: 512
+      # The agent has a 90 second budget of its own; this leaves room to page afterwards.
+      Timeout: 180
+      LoggingConfig:
+        LogGroup: !Ref TriageLogGroup
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref StateTable
+          TOPIC_ARN: !Ref AlertTopic
+          MODEL_ID: !If [UseModel, !Ref BedrockModelId, none]
+          CONFIRM_COUNT: !Ref ConfirmCount
+          RESOLVE_COUNT: !Ref ResolveCount
+          MODEL_CALLS_PER_HOUR: !Ref ModelCallsPerHour
+      EventInvokeConfig:
+        # The IoT rule invokes asynchronously. A failed page is retried by the next reading, not by Lambda.
+        MaximumRetryAttempts: 0
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Sid: State
+              Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query]
+              Resource: !GetAtt StateTable.Arn
+            - Sid: Page
+              Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref AlertTopic
+            - !If
+              - UseModel
+              - Sid: InvokeModel
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}"
+                  # Cross-Region profiles route to the model in other Regions, hence the * in the Region slot.
+                  - !Sub
+                    - "arn:${AWS::Partition}:bedrock:*::foundation-model/${Model}"
+                    - Model: !Join
+                        - "."
+                        - - !Select [1, !Split [".", !Ref BedrockModelId]]
+                          - !Select [2, !Split [".", !Ref BedrockModelId]]
+              - !Ref AWS::NoValue
+      Events:
+        Telemetry:
+          Type: IoTRule
+          Properties:
+            # The topic supplies the sender's identity. encode(*) hands over the raw payload as base64,
+            # so nothing a device writes in its message can replace the thing or received_ms fields.
+            Sql: >-
+              SELECT encode(*, 'base64') AS payload_b64, topic(3) AS thing, timestamp() AS received_ms
+              FROM 'pole2page/telemetry/+'
+            AwsIotSqlVersion: "2016-03-23"
+
+Outputs:
+  TableName:
+    Value: !Ref StateTable
+  TopicArn:
+    Description: Subscribe email or SMS endpoints to this topic
+    Value: !Ref AlertTopic
+  DevicePolicyName:
+    Description: Attach to each sensor node's certificate
+    Value: !Ref DevicePolicy
+  FunctionName:
+    Value: !Ref TriageFunction
+  LogGroupName:
+    Value: !Ref TriageLogGroup

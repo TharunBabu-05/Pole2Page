@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pole2page"
+version = "0.1.0"
+description = "Fault telemetry from power-line sensors to a crew page: AWS IoT Core, a rules-first triage engine and a safety-gated Amazon Bedrock agent."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+authors = [{ name = "Tharun Babu" }]
+keywords = ["aws-iot-core", "amazon-bedrock", "agents", "power-grid", "fault-detection", "esp32", "mqtt"]
+dependencies = [
+    "boto3>=1.45.7",
+]
+
+[project.urls]
+Repository = "https://github.com/TharunBabu-05/Pole2Page"
+
+[project.scripts]
+p2p = "pole2page.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pole2page = ["topology.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

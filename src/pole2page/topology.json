@@ -1,0 +1,13 @@
+{
+  "feeders": {
+    "F1": {
+      "name": "Lab feeder 1 (Grid Guard prototype)",
+      "crew_zone": "Zone-A",
+      "nominal_voltage": { "min": 11.5, "max": 20.5 },
+      "section_len_m": 0.5333,
+      "poles": ["P1", "P2", "P3", "P4", "P5"],
+      "branches": { "B1": "P4" },
+      "things": ["gridguard-node-1"]
+    }
+  }
+}

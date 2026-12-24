@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
+  <title id="title">The escalation ladder</title>
+  <desc id="desc">A reading must repeat before it counts. An open incident absorbs further readings. If the rules are sure, they write the page. If not, a budget check and a Bedrock agent follow, and a safety gate decides whether its draft is used. Every path ends in a page.</desc>
+  <style>
+    .t { font-family: 'Segoe UI', Ubuntu, 'Helvetica Neue', Arial, sans-serif; }
+    .m { font-family: Consolas, 'SFMono-Regular', Menlo, monospace; }
+    .box { fill: #161b22; stroke: #30363d; stroke-width: 1.2; }
+    .l { fill: none; stroke: #8b949e; stroke-width: 1.8; stroke-dasharray: 7 6; animation: dash 1.1s linear infinite; }
+    .l.ok { stroke: #3fb950; } .l.no { stroke: #f85149; } .l.pg { stroke: #ff9900; }
+    @keyframes dash { to { stroke-dashoffset: -13; } }
+  </style>
+  <defs>
+    <linearGradient id="flow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="700" y2="0" spreadMethod="reflect">
+      <stop offset="0" stop-color="#a78bfa"/><stop offset="0.5" stop-color="#22d3ee"/><stop offset="1" stop-color="#ff9900"/>
+      <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="1400 0" dur="9s" repeatCount="indefinite"/>
+    </linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#8b949e"/></marker>
+    <marker id="aok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#3fb950"/></marker>
+    <marker id="ano" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f85149"/></marker>
+    <marker id="apg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ff9900"/></marker>
+    <clipPath id="clip"><rect width="1200" height="430" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1200" height="430" fill="#0d1117"/><rect width="1200" height="4" fill="url(#flow)"/>
+    <text x="48" y="54" class="t" font-size="22" font-weight="700" fill="#e6edf3">The cheapest safe tier handles each case</text>
+    <text x="48" y="78" class="t" font-size="13.5" fill="#8b949e">In the simulator's nine scenarios, the rules wrote 12 of the 17 pages. The other five were the unclear ones.</text>
+
+    <!-- row 1: filters -->
+    <rect x="48" y="112" width="170" height="64" rx="12" class="box"/>
+    <text x="133" y="138" text-anchor="middle" class="t" font-size="14" font-weight="700" fill="#e6edf3">Reading</text><text x="133" y="158" text-anchor="middle" class="t" font-size="12" fill="#8b949e">about once a second</text>
+    <path d="M218 144H262" class="l" marker-end="url(#a)"/>
+
+    <path d="M262 144L322 112L382 144L322 176Z" fill="#161b22" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="322" y="149" text-anchor="middle" class="t" font-size="12.5" font-weight="700" fill="#e6edf3">3 in a row?</text>
+    <path d="M382 144H430" class="l ok" marker-end="url(#aok)"/><text x="406" y="136" text-anchor="middle" class="m" font-size="10.5" fill="#3fb950">yes</text>
+    <path d="M322 176V204" class="l no" marker-end="url(#ano)"/><text x="334" y="196" class="m" font-size="10.5" fill="#f85149">no</text>
+    <rect x="228" y="206" width="170" height="40" rx="10" fill="#161b22" stroke="#30363d"/>
+    <text x="313" y="231" text-anchor="middle" class="t" font-size="12" fill="#8b949e">glitch: nobody is paged</text>
+
+    <path d="M430 144L490 112L550 144L490 176Z" fill="#161b22" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="490" y="149" text-anchor="middle" class="t" font-size="12.5" font-weight="700" fill="#e6edf3">new incident?</text>
+    <path d="M490 176V204" class="l no" marker-end="url(#ano)"/><text x="502" y="196" class="m" font-size="10.5" fill="#f85149">no</text>
+    <rect x="412" y="206" width="170" height="40" rx="10" fill="#161b22" stroke="#30363d"/>
+    <text x="497" y="231" text-anchor="middle" class="t" font-size="12" fill="#8b949e">absorbed: one page only</text>
+    <path d="M550 144H606" class="l ok" marker-end="url(#aok)"/><text x="578" y="136" text-anchor="middle" class="m" font-size="10.5" fill="#3fb950">yes</text>
+
+    <path d="M606 144L676 108L746 144L676 180Z" fill="#161b22" stroke="#22d3ee" stroke-width="1.6"/>
+    <text x="676" y="149" text-anchor="middle" class="t" font-size="12.5" font-weight="700" fill="#e6edf3">rules sure?</text>
+    <path d="M746 144H800" class="l ok" marker-end="url(#aok)"/><text x="773" y="136" text-anchor="middle" class="m" font-size="10.5" fill="#3fb950">yes</text>
+    <rect x="802" y="116" width="170" height="56" rx="12" fill="#3fb950" fill-opacity="0.1" stroke="#3fb950" stroke-width="1.5"/>
+    <text x="887" y="140" text-anchor="middle" class="t" font-size="13.5" font-weight="700" fill="#3fb950">Tier 1: rules</text><text x="887" y="158" text-anchor="middle" class="t" font-size="11.5" fill="#8b949e">template message</text>
+
+    <!-- row 2: model path -->
+    <path d="M676 180V268H740" class="l no" marker-end="url(#a)" style="stroke:#22d3ee"/><text x="690" y="236" class="m" font-size="10.5" fill="#22d3ee">no: unclear</text>
+    <path d="M740 268L800 240L860 268L800 296Z" fill="#161b22" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="800" y="272" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#e6edf3">under budget?</text>
+    <path d="M860 268H900" class="l ok" marker-end="url(#aok)"/>
+    <rect x="902" y="240" width="130" height="56" rx="12" fill="#161b22" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="967" y="264" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#e6edf3">Agent</text><text x="967" y="282" text-anchor="middle" class="t" font-size="11.5" fill="#8b949e">tools, then a draft</text>
+    <path d="M1032 268H1060" class="l" marker-end="url(#a)"/>
+    <path d="M1060 268L1110 240L1160 268L1110 296Z" fill="#161b22" stroke="#3fb950" stroke-width="1.6"/>
+    <text x="1110" y="272" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#e6edf3">gate passes?</text>
+    <path d="M1110 240V196" class="l ok" marker-end="url(#aok)"/><text x="1122" y="222" class="m" font-size="10.5" fill="#3fb950">yes</text>
+    <rect x="1030" y="140" width="140" height="56" rx="12" fill="#3fb950" fill-opacity="0.1" stroke="#3fb950" stroke-width="1.5"/>
+    <text x="1100" y="164" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#3fb950">Tier 2: agent</text><text x="1100" y="182" text-anchor="middle" class="t" font-size="11.5" fill="#8b949e">draft is sent</text>
+
+    <!-- fallbacks -->
+    <path d="M800 296V332" class="l no" marker-end="url(#ano)"/><text x="812" y="320" class="m" font-size="10.5" fill="#f85149">no</text>
+    <path d="M1110 296V332" class="l no" marker-end="url(#ano)"/><text x="1122" y="320" class="m" font-size="10.5" fill="#f85149">no</text>
+    <path d="M967 296V332" class="l no" marker-end="url(#ano)"/><text x="979" y="320" class="m" font-size="10.5" fill="#f85149">call fails</text>
+    <rect x="720" y="334" width="450" height="64" rx="12" fill="#f85149" fill-opacity="0.09" stroke="#f85149" stroke-opacity="0.8" stroke-width="1.5"/>
+    <text x="945" y="360" text-anchor="middle" class="t" font-size="13.5" font-weight="700" fill="#ff7b72">Fallback: the rules' message is sent</text>
+    <text x="945" y="380" text-anchor="middle" class="t" font-size="12" fill="#8b949e">over budget · model call failed · draft rejected, with the reason recorded</text>
+
+    <rect x="48" y="300" width="610" height="98" rx="14" class="box"/>
+    <text x="68" y="326" class="t" font-size="13.5" font-weight="700" fill="#e6edf3">Every path ends in a page</text>
+    <text x="68" y="348" class="t" font-size="12.5" fill="#8b949e">The page always carries a fixed safety footer that nothing in the pipeline can change:</text>
+    <text x="68" y="372" class="m" font-size="12" fill="#ffb347">SAFETY: treat every conductor as live until the control room confirms isolation.</text>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="429" rx="24" fill="none" stroke="#30363d"/>
+</svg>
