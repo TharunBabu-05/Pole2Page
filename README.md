@@ -236,6 +236,21 @@ p2p emit main_cut_p3 | ForEach-Object {
 aws logs tail /aws/lambda/pole2page-triage --follow --region ap-south-1
 ```
 
+### A real run on AWS
+
+The stack was deployed to `ap-south-1` with `EnableModel=false` on 25 Dec 2026, and [`tools/publish_to_iot.py`](tools/publish_to_iot.py) published the `main_cut_p3` scenario (26 readings) to `pole2page/telemetry/gridguard-node-1` through the IoT Core data plane. The topic rule, the Lambda function, DynamoDB and SNS all took part. It ran with the same 26 readings as `p2p simulate main_cut_p3`, and the cloud and the simulator agreed:
+
+| | `p2p simulate` | On AWS, 1 reading per second |
+| --- | --- | --- |
+| First fault reading | 7 | 7 |
+| Incident opened and paged | reading 9 | reading 9 |
+| Resolved | reading 23 | reading 23 |
+| Page text | `[CRITICAL] F1: main line cut at P3`, likely without supply P4, P5, B1 | the same text, stored on the incident with its SNS message id |
+
+What the first attempt showed: at one reading every 0.4 seconds, several Lambda environments started at once, and healthy readings 4 to 6 were processed after faulty readings 8 to 10. The page went out at reading 13 instead of 9. The debounce works in arrival order, not in `seq` order, so a late healthy reading can restart the count. At the real sensor rate of one per second this did not happen again, but it is a limit of the design.
+
+What this run did not test: a device certificate and the device policy (the publish used my own credentials), an email subscriber on the SNS topic (the publish returned a message id, and nothing received it), the model path (Bedrock was not available on the account), and an ESP32.
+
 ### Security and cost
 
 - The device policy uses the `iot:Connection.Thing.ThingName` variable. The rule hands the payload to Lambda as base64 next to the topic's thing name, so nothing a device writes can replace its identity.
@@ -282,14 +297,15 @@ CI runs the suite and `cfn-lint` on every push. The 354 tests cover:
 - [x] Bedrock tool-use agent with a budget, and the safety gate
 - [x] Simulator with nine scenarios, and a scripted stand-in model
 - [x] ESP32 payload library and MQTT sketch, tested against the cloud's validator
-- [ ] A deployment to a real AWS account, and a real message from a real ESP32
+- [x] A deployment to a real AWS account, with simulated messages through IoT Core
+- [ ] A real message from a real ESP32, with its own certificate
 - [ ] Live Bedrock runs on the unclear scenarios, with the gate's rejection rate for Claude and Nova side by side
 - [ ] Acknowledgement: a crew replies and the incident stops repeating, an unacknowledged page escalates
 - [ ] A map or dashboard of open incidents (the incident table already has what it needs)
 
 ## ⚠️ Limitations
 
-- Not deployed and not run on hardware yet. The cloud side is tested with simulated messages and a fake DynamoDB, and the template is linted. The IoT rule and policy syntax follow the AWS documentation but have not met the real service.
+- Deployed once, without the model and without hardware. The IoT rule, Lambda, DynamoDB and SNS ran for real (see "A real run on AWS"), but the device policy and certificate path, an SNS subscriber and a real ESP32 did not. Debounce counts readings in arrival order, so out-of-order delivery can delay a page.
 - The Bedrock path has only been run with the scripted stand-in and with offline request validation, so there are no real figures for how often a real model passes the gate.
 - The Grid Guard feeder is a **lab-scale model** (12 to 20 V, sections of half a metre). The topology, thresholds and units are configurable, but nothing here has been tested on a real distribution line, and it must not be used to decide anything about live equipment.
 - The gate's text rules are patterns. They catch the phrasings in the tests and will miss others. That is why the fault location, the severity floor and the safety footer do not depend on them.
